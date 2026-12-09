@@ -84,7 +84,7 @@ export function parseSchema(schema: Schema): [ParsedSchema, ParsedSchema, Parsed
 	saveFile(new_parsed_schema_names, "parsed_schema_names", false);
 	saveFile(new_parsed_schema_norm_names, "parsed_schema_norm_names", false);
 
-	return [new_parsed_schema, parsed_schema_names, new_parsed_schema_norm_names, new_promos];
+	return [new_parsed_schema, new_parsed_schema_names, new_parsed_schema_norm_names, new_promos];
 }
 
 /**
@@ -132,10 +132,11 @@ export function updateUnusuals(unus: any[]): Enum {
 		if (!parsed_unus[entry.name]) parsed_unus[entry.name] = entry.id;
 	}
 
-	// Old names still used by some services after Valve renames
-	parsed_unus["Northern Nights"] = 408;
-
 	saveFile(parsed_unus, "EUnusualEffects");
+
+	// Old names still used by some services after Valve renames (in-memory only)
+	parsed_unus["Northern Nights"] = 408; // Polar Prism (Summer 2026)
+
 	return parsed_unus;
 }
 

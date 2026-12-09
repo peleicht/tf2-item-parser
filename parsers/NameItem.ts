@@ -17,7 +17,7 @@ const trait_maps = {
 	texture_list: [] as string[],
 	texture_ids: [] as number[],
 	wear_list: [] as string[],
-	wear_ids: [] as number[],
+	wear_ids: [] as number[]
 };
 
 export default function parseName(name: string, strict = false): ItemTraits | undefined {
@@ -187,7 +187,7 @@ function parseWrappedGift(name: string): ItemTraits | undefined {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.substring(0, name.length - " a carefully wrapped gift".length);
@@ -195,7 +195,7 @@ function parseWrappedGift(name: string): ItemTraits | undefined {
 	const out_item = parseName(name);
 	if (out_item) {
 		traits.output_item = {
-			item: new Item(out_item),
+			item: new Item(out_item)
 		};
 	}
 
@@ -209,7 +209,7 @@ function parseStrangifier(name: string): ItemTraits | undefined {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.substring(0, name.length - " strangifier".length);
@@ -219,7 +219,7 @@ function parseStrangifier(name: string): ItemTraits | undefined {
 
 	traits.output_item = {
 		def_index: out_item.def_index,
-		quality: 11,
+		quality: 11
 	};
 	traits.target_def_index = out_item.def_index;
 
@@ -233,7 +233,7 @@ function parseKillstreakKit(name: string): ItemTraits | undefined {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.substring(0, name.length - " kit".length);
@@ -256,7 +256,7 @@ function parseUnusualifier(name: string): ItemTraits | undefined {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.substring(0, name.length - " unusualifier".length);
@@ -276,7 +276,7 @@ function parseChemnistrySet(name: string): ItemTraits | undefined {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.replace(" strangifier", ""); //optional (can be strangifier or collectors/none)
@@ -289,7 +289,7 @@ function parseChemnistrySet(name: string): ItemTraits | undefined {
 	// can be collectors or strangifier chemistry set
 	if (out_item.quality == 14) {
 		traits.output_item = {
-			item: new Item(out_item),
+			item: new Item(out_item)
 		};
 		traits.quality = 6;
 	} else {
@@ -298,8 +298,8 @@ function parseChemnistrySet(name: string): ItemTraits | undefined {
 				def_index: 5661,
 				quality: 6,
 				name: "Strangifier",
-				target_def_index: out_item.def_index,
-			}),
+				target_def_index: out_item.def_index
+			})
 		};
 	}
 
@@ -315,7 +315,7 @@ function parseKitFabricator(name: string): ItemTraits {
 		type: "tool",
 		usable: true,
 		remaining_uses: 1,
-		max_uses: 1,
+		max_uses: 1
 	};
 
 	name = name.substring(0, name.length - " fabricator".length);
@@ -324,7 +324,7 @@ function parseKitFabricator(name: string): ItemTraits {
 	if (!out_item) return traits;
 
 	traits.output_item = {
-		item: new Item(out_item),
+		item: new Item(out_item)
 	};
 	traits.output_item.item!.craftable = false;
 
@@ -368,8 +368,37 @@ export const unknown_traits: ETraits[] = [
 	ETraits.spells,
 	ETraits.strange_parts,
 	ETraits.input_items,
-	ETraits.never_tradable,
+	ETraits.never_tradable
 ];
+
+/**
+ * Rebuild unusual/texture name lookup tables from the live schema enums.
+ * Must be called after Item.init() to refresh EUnusualEffects / ETextures.
+ */
+export function rebuildNameTraitMaps() {
+	trait_maps.unusual_list.length = 0;
+	trait_maps.unusual_ids.length = 0;
+	trait_maps.texture_list.length = 0;
+	trait_maps.texture_ids.length = 0;
+
+	const unus = Object.keys(EUnusualEffects)
+		.filter(value => isNaN(Number(value)))
+		.sort((a, b) => b.length - a.length);
+	for (let u of unus) {
+		const u_normal = replaceSpecialCharacters(u.toLowerCase());
+		trait_maps.unusual_list.push(u_normal);
+		trait_maps.unusual_ids.push(EUnusualEffects[u] as number);
+	}
+
+	const texts = Object.keys(ETextures)
+		.filter(value => isNaN(Number(value)))
+		.sort((a, b) => b.length - a.length);
+	for (let t of texts) {
+		const t_normal = replaceSpecialCharacters(t.toLowerCase());
+		trait_maps.texture_list.push(t_normal);
+		trait_maps.texture_ids.push(ETextures[t] as number);
+	}
+}
 
 const qs = Object.values(EItemQuality).filter(value => typeof value === "string") as string[];
 for (let q of qs) {
@@ -378,22 +407,6 @@ for (let q of qs) {
 	//@ts-ignore
 	trait_maps.quality_ids.push(EItemQuality[q]);
 }
-const unus = Object.keys(EUnusualEffects)
-	.filter(value => isNaN(Number(value)))
-	.sort((a, b) => b.length - a.length);
-for (let u of unus) {
-	const u_normal = replaceSpecialCharacters(u.toLowerCase());
-	trait_maps.unusual_list.push(u_normal);
-	trait_maps.unusual_ids.push(EUnusualEffects[u] as number);
-}
-const texts = Object.keys(ETextures)
-	.filter(value => isNaN(Number(value)))
-	.sort((a, b) => b.length - a.length);
-for (let t of texts) {
-	const t_normal = replaceSpecialCharacters(t.toLowerCase());
-	trait_maps.texture_list.push(t_normal);
-	trait_maps.texture_ids.push(ETextures[t] as number);
-}
 const ws = Object.values(EItemWear).filter(value => typeof value === "string") as string[];
 for (let w of ws) {
 	const w_normal = replaceSpecialCharacters(w.toLowerCase());
@@ -401,3 +414,4 @@ for (let w of ws) {
 	//@ts-ignore
 	trait_maps.wear_ids.push(EItemWear[w]);
 }
+rebuildNameTraitMaps();

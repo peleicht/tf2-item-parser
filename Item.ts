@@ -19,7 +19,7 @@ import parseBPDocument from "./parsers/BPDocument.js";
 import parseBPURLItem from "./parsers/BPURLItem.js";
 import parseEconItem from "./parsers/EconItem.js";
 import parseItemFormatItem from "./parsers/ItemFormatItem.js";
-import parseName from "./parsers/NameItem.js";
+import parseName, { rebuildNameTraitMaps } from "./parsers/NameItem.js";
 import parseSKU from "./parsers/SKUItem.js";
 import parseTF2Item from "./parsers/TF2Item.js";
 import { AllFormatAttributes, BPDocumentType, BPDocumentTypeOutgoing, BPItemV1, EconItemType, TF2ItemType, TradeOfferManagerItem } from "./types/foreign_items.js";
@@ -237,6 +237,9 @@ export default class Item implements ItemTraits {
 		if (this.never_tradable) this.tradable = false;
 	}
 
+	private static schema_refresh_timer: ReturnType<typeof setTimeout> | undefined;
+	private static readonly SCHEMA_REFRESH_MS = 4 * 60 * 60 * 1000; // 4 hours
+
 	/**
 	 * Initialize the Item class with a Steam API Key or a schema from tf2-schema. When providing an api key, this will automatically call itself every few hours.
 	 * This will update item definitions, so it should at least to be called following new tf2 updates.
@@ -245,25 +248,39 @@ export default class Item implements ItemTraits {
 	static async init(steam_api_key: string): Promise<void>;
 	static init(schema: Schema): void;
 	static async init(init_value: string | Schema) {
-		let schema: Schema;
-		if (typeof init_value == "string") schema = await makeSchema(init_value);
-		else schema = init_value;
+		const from_api_key = typeof init_value == "string";
+		try {
+			let schema: Schema;
+			if (from_api_key) schema = await makeSchema(init_value);
+			else schema = init_value;
 
-		const [bschema, bschema_names, bschema_norm_names, npromos] = parseSchema(schema);
-		const unu = updateUnusuals(schema.raw.schema.attribute_controlled_attached_particles);
-		const tex = updateTextures(schema.raw.schema.paintkits);
+			const [bschema, bschema_names, bschema_norm_names, npromos] = parseSchema(schema);
+			const unu = updateUnusuals(schema.raw.schema.attribute_controlled_attached_particles);
+			const tex = updateTextures(schema.raw.schema.paintkits);
 
-		replaceObjectContents(global_info.EUnusualEffects, unu);
-		replaceObjectContents(global_info.ETextures, tex);
-		replaceObjectContents(global_info.parsed_schema, bschema);
-		replaceObjectContents(global_info.parsed_schema_names, bschema_names);
-		replaceObjectContents(global_info.parsed_schema_norm_names, bschema_norm_names);
-		replaceObjectContents(global_info.promos, npromos);
-		global_info.tf2_item_parser = new BackpackParser(schema.raw.items_game);
-		global_info.schema = schema;
-		global_info.ready = true;
+			replaceObjectContents(global_info.EUnusualEffects, unu);
+			replaceObjectContents(global_info.ETextures, tex);
+			replaceObjectContents(global_info.parsed_schema, bschema);
+			replaceObjectContents(global_info.parsed_schema_names, bschema_names);
+			replaceObjectContents(global_info.parsed_schema_norm_names, bschema_norm_names);
+			replaceObjectContents(global_info.promos, npromos);
+			global_info.tf2_item_parser = new BackpackParser(schema.raw.items_game);
+			global_info.schema = schema;
+			global_info.ready = true;
 
-		if (typeof init_value == "string") setTimeout(() => this.init(init_value), 4 * 60 * 60 * 1000);
+			rebuildNameTraitMaps();
+		} finally {
+			if (from_api_key) Item.scheduleSchemaRefresh(init_value as string);
+		}
+	}
+
+	private static scheduleSchemaRefresh(api_key: string) {
+		if (Item.schema_refresh_timer !== undefined) clearTimeout(Item.schema_refresh_timer);
+		Item.schema_refresh_timer = setTimeout(() => {
+			Item.init(api_key).catch(err => {
+				console.info("Periodic schema refresh failed: " + err);
+			});
+		}, Item.SCHEMA_REFRESH_MS);
 	}
 
 	static KEY = new Item({ def_index: 5021, quality: 6, name: "Mann Co. Supply Crate Key" });
