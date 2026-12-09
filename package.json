@@ -1,6 +1,6 @@
 {
 	"name": "tf2-item-parser",
-	"version": "1.4.1",
+	"version": "1.4.2",
 	"description": "Utility module to deal with anything related to tf2 item formats.",
 	"type": "module",
 	"main": "./dist/Item.js",
@@ -20,11 +20,11 @@
 	},
 	"dependencies": {
 		"@peleicht/tf2-schema": "^2.0.13",
-		"tf2-backpack": "^1.2.3"
+		"tf2-backpack": "^1.2.4"
 	},
 	"devDependencies": {
 		"@types/steamcommunity": "^3.50.0",
-		"dotenv": "^18.0.6",
+		"dotenv": "^18.0.10",
 		"steamcommunity": "^3.50.3",
 		"tf2-item-format": "^5.10.3",
 		"typescript": "^7.0.2"
